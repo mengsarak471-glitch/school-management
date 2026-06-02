@@ -1,0 +1,370 @@
+@extends('layouts.app')
+
+@section('content')
+<div class="container-fluid px-0">
+
+    {{-- Header --}}
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <a href="{{ route('students.index') }}" class="btn btn-sm btn-outline-secondary btn-back">
+            <i class="bi bi-arrow-left"></i>
+        </a>
+        <div>
+            <h4 class="mb-0 page-title"><i class="bi bi-pencil-square me-2 text-warning"></i>កែប្រែព័ត៌មានសិស្ស</h4>
+            <small class="text-muted">{{ $student->name }} · {{ $student->student_id }}</small>
+        </div>
+    </div>
+
+    <form action="{{ route('students.update', $student) }}" method="POST"
+          enctype="multipart/form-data" id="studentForm">
+        @csrf
+        @method('PUT')
+
+        <div class="row g-4">
+
+            {{-- ===== LEFT ===== --}}
+            <div class="col-12 col-lg-3">
+
+                {{-- Profile Photo --}}
+                <div class="card text-center">
+                    <div class="card-body py-4">
+                        <p class="fw-semibold mb-3" style="color:var(--text-color);">រូបភាពប្រវត្តិរូប</p>
+
+                        <div class="photo-upload-wrapper mx-auto mb-3" onclick="document.getElementById('photo').click()">
+                            <img id="photoPreview"
+                                 src="{{ $student->photo ? asset('storage/'.$student->photo) : '' }}"
+                                 onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgdmlld0JveD0iMCAwIDEyMCAxMjAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iNjAiIGN5PSI2MCIgcj0iNjAiIGZpbGw9IiNFNUU3RUIiLz48Y2lyY2xlIGN4PSI2MCIgY3k9IjQ1IiByPSIyMCIgZmlsbD0iI0FEQjVCRCIvPjxlbGxpcHNlIGN4PSI2MCIgY3k9IjEwMCIgcng9IjM1IiByeT0iMjUiIGZpbGw9IiNBREI1QkQiLz48L3N2Zz4='"
+                                 alt="{{ $student->name }}" class="photo-preview-img">
+                            <div class="photo-upload-overlay">
+                                <i class="bi bi-camera-fill"></i>
+                            </div>
+                        </div>
+
+                        <input type="file" id="photo" name="photo"
+                               accept="image/*" class="d-none"
+                               onchange="previewPhoto(this)">
+
+                        <p class="text-muted mb-0" style="font-size:0.78rem;">
+                            ចុចដើម្បីប្តូររូបភាព<br>
+                            <span style="font-size:0.72rem;">JPEG, PNG · អតិបរមា 3MB</span>
+                        </p>
+                        @error('photo')
+                            <div class="text-danger mt-1" style="font-size:0.8rem;">{{ $message }}</div>
+                        @enderror
+                    </div>
+                </div>
+
+                {{-- Status --}}
+                <div class="card mt-3">
+                    <div class="card-body">
+                        <label class="form-label fw-semibold">ស្ថានភាព</label>
+                        <select name="status" class="form-select @error('status') is-invalid @enderror">
+                            <option value="Active"      {{ old('status',$student->status)=='Active'      ?'selected':'' }}>✅ សកម្ម</option>
+                            <option value="Inactive"    {{ old('status',$student->status)=='Inactive'    ?'selected':'' }}>⏸ មិនសកម្ម</option>
+                            <option value="Graduated"   {{ old('status',$student->status)=='Graduated'   ?'selected':'' }}>🎓 បានបញ្ចប់</option>
+                            <option value="Transferred" {{ old('status',$student->status)=='Transferred' ?'selected':'' }}>🔄 ផ្ទេរ</option>
+                        </select>
+                        @error('status')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                </div>
+
+                {{-- Admission date --}}
+                <div class="card mt-3">
+                    <div class="card-body">
+                        <label class="form-label fw-semibold">ថ្ងៃចុះឈ្មោះ</label>
+                        <input type="date" name="admission_date"
+                               class="form-control @error('admission_date') is-invalid @enderror"
+                               value="{{ old('admission_date', $student->admission_date?->format('Y-m-d')) }}">
+                        @error('admission_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                </div>
+
+                {{-- Attendance % --}}
+                <div class="card mt-3">
+                    <div class="card-body text-center">
+                        <small class="text-muted d-block mb-1">អត្រាវត្តមាន</small>
+                        @php $pct = $student->attendance_percentage ?? 0; @endphp
+                        <h3 class="fw-bold {{ $pct >= 80 ? 'text-success' : ($pct >= 60 ? 'text-warning' : 'text-danger') }} mb-1">
+                            {{ $pct }}%
+                        </h3>
+                        <div class="progress" style="height:6px;">
+                            <div class="progress-bar bg-{{ $pct >= 80 ? 'success' : ($pct >= 60 ? 'warning' : 'danger') }}"
+                                 style="width:{{ $pct }}%"></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            {{-- ===== RIGHT ===== --}}
+            <div class="col-12 col-lg-9">
+
+                {{-- Section 1: Personal Info --}}
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <i class="bi bi-person-fill me-2"></i>ព័ត៌មានផ្ទាល់ខ្លួន
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">លេខសិស្ស <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-hash"></i></span>
+                                    <input type="text" name="student_id"
+                                           class="form-control @error('student_id') is-invalid @enderror"
+                                           value="{{ old('student_id', $student->student_id) }}" required>
+                                    @error('student_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">ឈ្មោះពេញ <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                    <input type="text" name="name"
+                                           class="form-control @error('name') is-invalid @enderror"
+                                           value="{{ old('name', $student->name) }}" required>
+                                    @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">ភេទ <span class="text-danger">*</span></label>
+                                <div class="d-flex gap-3 align-items-center mt-1">
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="gender"
+                                               id="genderMale" value="Male"
+                                               {{ old('gender',$student->gender)=='Male' ? 'checked':'' }} required>
+                                        <label class="form-check-label" for="genderMale">
+                                            <i class="bi bi-gender-male text-primary me-1"></i>ប្រុស
+                                        </label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="gender"
+                                               id="genderFemale" value="Female"
+                                               {{ old('gender',$student->gender)=='Female' ? 'checked':'' }}>
+                                        <label class="form-check-label" for="genderFemale">
+                                            <i class="bi bi-gender-female text-danger me-1"></i>ស្រី
+                                        </label>
+                                    </div>
+                                </div>
+                                @error('gender')<div class="text-danger" style="font-size:0.8rem;">{{ $message }}</div>@enderror
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">ថ្ងៃខែឆ្នាំកំណើត <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-calendar-date"></i></span>
+                                    <input type="date" name="dob"
+                                           class="form-control @error('dob') is-invalid @enderror"
+                                           value="{{ old('dob', $student->dob?->format('Y-m-d')) }}"
+                                           max="{{ date('Y-m-d') }}" required>
+                                    @error('dob')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">ក្រុមឈាម</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-droplet-fill text-danger"></i></span>
+                                    <select name="blood_group" class="form-select @error('blood_group') is-invalid @enderror">
+                                        <option value="">-- ជ្រើស --</option>
+                                        @foreach(['A+','A-','B+','B-','AB+','AB-','O+','O-'] as $bg)
+                                            <option value="{{ $bg }}" {{ old('blood_group',$student->blood_group)==$bg ?'selected':'' }}>{{ $bg }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('blood_group')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">ថ្នាក់រៀន <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-door-open"></i></span>
+                                    <select name="classroom_id"
+                                            class="form-select @error('classroom_id') is-invalid @enderror" required>
+                                        <option value="">-- ជ្រើសថ្នាក់ --</option>
+                                        @foreach($classrooms as $cls)
+                                            <option value="{{ $cls->id }}"
+                                                {{ old('classroom_id',$student->classroom_id)==$cls->id ?'selected':'' }}>
+                                                {{ $cls->grade }} - {{ $cls->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @error('classroom_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Section 2: Contact --}}
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <i class="bi bi-telephone-fill me-2"></i>ព័ត៌មានទំនាក់ទំនង
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">លេខទូរស័ព្ទ <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text">🇰🇭 +855</span>
+                                    <input type="tel" name="phone"
+                                           class="form-control @error('phone') is-invalid @enderror"
+                                           value="{{ old('phone', $student->phone) }}" required>
+                                    @error('phone')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">អ៊ីម៉ែល</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                    <input type="email" name="email"
+                                           class="form-control @error('email') is-invalid @enderror"
+                                           value="{{ old('email', $student->email) }}"
+                                           placeholder="student@example.com">
+                                    @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">អាសយដ្ឋាន <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
+                                    <textarea name="address" rows="2"
+                                              class="form-control @error('address') is-invalid @enderror"
+                                              required>{{ old('address', $student->address) }}</textarea>
+                                    @error('address')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Section 3: Parent --}}
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <i class="bi bi-people-fill me-2"></i>ព័ត៌មានឪពុកម្ដាយ / អាណាព្យាបាល
+                    </div>
+                    <div class="card-body">
+                        @php $p = $student->parent; @endphp
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">ឈ្មោះឪពុក</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                    <input type="text" name="father_name" class="form-control"
+                                           value="{{ old('father_name', $p?->father_name) }}" placeholder="ឈ្មោះឪពុក">
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">លេខទូរស័ព្ទឪពុក</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">🇰🇭 +855</span>
+                                    <input type="tel" name="father_phone" class="form-control"
+                                           value="{{ old('father_phone', $p?->father_phone) }}" placeholder="012 345 678">
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">ឈ្មោះម្ដាយ</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                    <input type="text" name="mother_name" class="form-control"
+                                           value="{{ old('mother_name', $p?->mother_name) }}" placeholder="ឈ្មោះម្ដាយ">
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">លេខទូរស័ព្ទម្ដាយ</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">🇰🇭 +855</span>
+                                    <input type="tel" name="mother_phone" class="form-control"
+                                           value="{{ old('mother_phone', $p?->mother_phone) }}" placeholder="012 345 678">
+                                </div>
+                            </div>
+                            <div class="col-12"><hr class="my-1"><small class="text-muted">អាណាព្យាបាល</small></div>
+                            <div class="col-12 col-md-4">
+                                <label class="form-label fw-semibold">ឈ្មោះ</label>
+                                <input type="text" name="guardian_name" class="form-control"
+                                       value="{{ old('guardian_name', $p?->guardian_name) }}">
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label class="form-label fw-semibold">លេខទូរស័ព្ទ</label>
+                                <input type="tel" name="guardian_phone" class="form-control"
+                                       value="{{ old('guardian_phone', $p?->guardian_phone) }}">
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label class="form-label fw-semibold">ទំនាក់ទំនង</label>
+                                <select name="guardian_relation" class="form-select">
+                                    <option value="">-- ជ្រើស --</option>
+                                    @foreach(['បងប្អូន','ជីដូនជីតា','មីង/ពូ','ផ្សេងៗ'] as $rel)
+                                        <option value="{{ $rel }}"
+                                            {{ old('guardian_relation',$p?->guardian_relation)==$rel ?'selected':'' }}>
+                                            {{ $rel }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Buttons --}}
+                <div class="d-flex justify-content-end gap-3 pb-4">
+                    <a href="{{ route('students.show', $student) }}" class="btn btn-outline-secondary px-4">
+                        <i class="bi bi-x-circle me-2"></i>បោះបង់
+                    </a>
+                    <button type="submit" class="btn btn-warning px-5" id="submitBtn">
+                        <i class="bi bi-check-circle me-2"></i>រក្សាទុកការកែប្រែ
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </form>
+
+</div>
+@endsection
+
+@push('styles')
+<style>
+    .photo-upload-wrapper {
+        width: 130px; height: 130px;
+        border-radius: 50%; overflow: hidden;
+        position: relative; cursor: pointer;
+        border: 3px solid var(--border-color);
+        transition: border-color 0.2s;
+    }
+    .photo-upload-wrapper:hover { border-color: #f59e0b; }
+    .photo-preview-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-upload-overlay {
+        position: absolute; inset: 0;
+        background: rgba(0,0,0,0.45);
+        display: flex; align-items: center; justify-content: center;
+        opacity: 0; transition: opacity 0.2s;
+        color: white; font-size: 1.6rem;
+    }
+    .photo-upload-wrapper:hover .photo-upload-overlay { opacity: 1; }
+    [data-theme="dark"] .input-group-text {
+        background-color: var(--table-head-bg);
+        border-color: var(--border-color);
+        color: var(--text-color);
+    }
+</style>
+@endpush
+
+@push('scripts')
+<script>
+    function previewPhoto(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = e => document.getElementById('photoPreview').src = e.target.result;
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+    document.getElementById('studentForm').addEventListener('submit', function() {
+        const btn = document.getElementById('submitBtn');
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>កំពុងរក្សាទុក...';
+        btn.disabled = true;
+    });
+</script>
+@endpush
